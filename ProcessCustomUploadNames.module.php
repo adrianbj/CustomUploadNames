@@ -32,7 +32,7 @@ class ProcessCustomUploadNames extends WireData implements Module, ConfigurableM
     public static function getModuleInfo() {
         return array(
             'title' => __('Custom Upload Names'),
-            'version' => '2.0.1',
+            'version' => '2.0.2',
             'author' => 'Adrian Jones',
             'summary' => __('Automatically rename file/image uploads according to a configurable format'),
             'href' => 'http://modules.processwire.com/modules/process-custom-upload-names/',
@@ -391,6 +391,9 @@ class ProcessCustomUploadNames extends WireData implements Module, ConfigurableM
      */
     private function createNewFilename($filename, $newname, $filenameLength, $editedPage, $fieldid, $repeaterPage = null, $uploadedFile = null) {
 
+        // length of the number mask (### etc) in the format itself, so that a # in a page title or other value isn't treated as one
+        $maskLength = substr_count($newname, '#');
+
         $path_parts = pathinfo($filename);
 
         // filename format can support $page, $template, $field, and $file variables in the format as defined in the module config settings
@@ -466,10 +469,10 @@ class ProcessCustomUploadNames extends WireData implements Module, ConfigurableM
         // the file being renamed should not count as a collision with itself
         $currentBasename = $path_parts['basename'];
         // if a number mask (### etc) is supplied in the filename format
-        if(strpos($newname,'#') !== false) {
+        if($maskLength) {
             do {
                 $n++;
-                $custom_n = str_pad($n, substr_count($newname, '#'), '0', STR_PAD_LEFT);
+                $custom_n = str_pad($n, $maskLength, '0', STR_PAD_LEFT);
                 $finalFilename = $path_parts['dirname'] . '/' . $this->baseName . '-'. $custom_n . '.' . $path_parts['extension'];
                 $candidateBasename = pathinfo($finalFilename, PATHINFO_BASENAME);
             } while($candidateBasename !== $currentBasename && (in_array($candidateBasename, $this->getAllFilenames($filePage)) || file_exists($finalFilename)));
