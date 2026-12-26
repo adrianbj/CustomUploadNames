@@ -32,7 +32,7 @@ class ProcessCustomUploadNames extends WireData implements Module, ConfigurableM
     public static function getModuleInfo() {
         return array(
             'title' => __('Custom Upload Names'),
-            'version' => '2.0.2',
+            'version' => '2.0.3',
             'author' => 'Adrian Jones',
             'summary' => __('Automatically rename file/image uploads according to a configurable format'),
             'href' => 'http://modules.processwire.com/modules/process-custom-upload-names/',
@@ -239,7 +239,7 @@ class ProcessCustomUploadNames extends WireData implements Module, ConfigurableM
                 // -upload-tmp set when the filename format is not available yet because field is empty.
                 if($rule->renameOnSave != '1' && $action == 'save' && strpos(pathinfo($filename, PATHINFO_FILENAME),'-upload-tmp') === false && !$this->canDropNumber($oldFilename, $newFilename, $rule->filenameFormat)) break;
 
-                if($oldFilename == $newFilename) continue;
+                if($oldFilename == $newFilename) break; // already named by this rule, so don't let a later one rename it
 
                 // rename the file
                 if($action == 'upload') {
@@ -255,7 +255,7 @@ class ProcessCustomUploadNames extends WireData implements Module, ConfigurableM
 
                     // check if only the dedup number changed — if so, skip to prevent churn on each save
                     // unless the name without a number is available again, eg. because the file that had it was replaced
-                    if(!$this->canDropNumber($oldFilename, $newFilename, $rule->filenameFormat) && $this->onlyNumberDiffers($oldFilename, $newFilename, $rule->filenameFormat) && file_exists($oldFilename)) continue;
+                    if(!$this->canDropNumber($oldFilename, $newFilename, $rule->filenameFormat) && $this->onlyNumberDiffers($oldFilename, $newFilename, $rule->filenameFormat) && file_exists($oldFilename)) break;
 
                     $field = $this->wire('fields')->get($fieldid);
                     $file = $filePage->$field->get("name=$filename");
